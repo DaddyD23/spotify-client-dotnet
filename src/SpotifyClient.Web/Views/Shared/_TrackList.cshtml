@@ -1,0 +1,55 @@
+@model TrackListModel
+@* A list of songs: click to play, "⋯" for queue / playlist actions. All text is HTML-encoded by Razor. *@
+<ul class="flex flex-col" data-song-list>
+    @foreach (var t in Model.Tracks)
+    {
+        <li class="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-panel" data-track-id="@t.Id">
+            <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    data-play="@t.Uri" data-context="@Model.ContextUri" title="Play @t.Name">
+                <img src="@(t.ImageUrl(64) ?? "data:,")" alt="" width="40" height="40" loading="lazy"
+                     class="size-10 shrink-0 rounded bg-panel-2 object-cover" />
+                <span class="min-w-0 flex-1">
+                    <span class="track-name block truncate font-medium">@t.Name</span>
+                    <span class="block truncate text-sm text-zinc-400">@t.ArtistNames</span>
+                </span>
+                <span class="hidden w-1/3 truncate text-sm text-zinc-400 md:block">@t.Album?.Name</span>
+                <span class="w-12 text-right text-sm tabular-nums text-zinc-400">@Format.Time(t.DurationMs)</span>
+            </button>
+
+            <details class="relative" data-menu>
+                <summary class="grid size-9 cursor-pointer list-none place-items-center rounded-full text-xl leading-none text-zinc-500 opacity-60 group-hover:opacity-100 hover:bg-panel-2 hover:text-white" aria-label="More options for @t.Name">⋯</summary>
+                <div class="menu" role="menu">
+                    <form method="post" asp-controller="Queue" asp-action="Add" data-ajax>
+                        <input type="hidden" name="uri" value="@t.Uri" />
+                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                        <button class="menu-item" role="menuitem">Add to queue</button>
+                    </form>
+
+                    <div class="menu-heading">Add to playlist</div>
+                    @if (Model.EditablePlaylists.Count == 0)
+                    {
+                        <a href="/playlists" class="menu-item text-zinc-400">Create a playlist first</a>
+                    }
+                    @foreach (var p in Model.EditablePlaylists)
+                    {
+                        <form method="post" asp-controller="Playlists" asp-action="AddTrack" asp-route-id="@p.Id" data-ajax>
+                            <input type="hidden" name="uri" value="@t.Uri" />
+                            <input type="hidden" name="playlistName" value="@p.Name" />
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                            <button class="menu-item" role="menuitem">@p.Name</button>
+                        </form>
+                    }
+
+                    @if (Model.RemoveFromPlaylistId is not null)
+                    {
+                        <form method="post" asp-controller="Playlists" asp-action="RemoveTrack" asp-route-id="@Model.RemoveFromPlaylistId">
+                            <input type="hidden" name="uri" value="@t.Uri" />
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                            <button class="menu-item text-danger" role="menuitem">Remove from this playlist</button>
+                        </form>
+                    }
+                </div>
+            </details>
+        </li>
+    }
+</ul>

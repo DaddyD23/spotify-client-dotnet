@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "description": "Front-end build tooling only (Tailwind CSS). The app itself is ASP.NET Core MVC.",
+  "scripts": {
+    "css": "tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --minify",
+    "css:watch": "tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.0",
+    "tailwindcss": "^4.3.0"
+  }
+}

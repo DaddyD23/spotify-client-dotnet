@@ -1,0 +1,37 @@
+@model PlaylistDetailsViewModel
+<a href="/playlists" class="text-sm text-zinc-400 hover:text-white">← All playlists</a>
+
+<div class="mt-4 mb-6 flex items-end gap-5">
+    @if (Model.Playlist.ImageUrl(300) is string img)
+    {
+        <img src="@img" alt="" class="size-36 rounded-lg object-cover shadow-xl" />
+    }
+    else
+    {
+        <span class="grid size-36 place-items-center rounded-lg bg-panel-2 text-5xl text-zinc-500">♪</span>
+    }
+    <div class="min-w-0">
+        <p class="text-xs font-semibold tracking-wide text-zinc-400 uppercase">Playlist</p>
+        <h1 class="truncate text-3xl font-extrabold">@Model.Playlist.Name</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Playlist.Description))
+        {
+            <p class="mt-1 line-clamp-2 text-sm text-zinc-400">@Model.Playlist.Description</p>
+        }
+        <p class="mt-1 text-sm text-zinc-400">
+            @(Model.Playlist.Owner.DisplayName ?? "Unknown") · @Model.Tracks.Tracks.Count songs@(Model.CanEdit ? "" : " · read-only")
+        </p>
+    </div>
+</div>
+
+@if (Model.Note is not null)
+{
+    <p class="card text-zinc-400">@Model.Note</p>
+}
+else if (Model.Tracks.Tracks.Count == 0)
+{
+    <p class="text-zinc-400">This playlist is empty. Add songs from Search with the ⋯ button.</p>
+}
+else
+{
+    <partial name="_TrackList" model="Model.Tracks" />
+}

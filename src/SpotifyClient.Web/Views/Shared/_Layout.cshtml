@@ -1,0 +1,153 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    string Nav(string prefix) =>
+        path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || (prefix == "/search" && path == "/")
+            ? "nav-link is-active" : "nav-link";
+}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <title>@ViewData["Title"] · Spotify Client</title>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <script src="~/js/app.js" asp-append-version="true" defer></script>
+    <script src="~/js/player.js" asp-append-version="true" defer></script>
+</head>
+<body class="h-full bg-ink text-zinc-100 antialiased">
+<div id="shell" class="flex h-full flex-col">
+    <div class="flex min-h-0 flex-1">
+        <!-- Sidebar -->
+        <aside class="hidden w-56 shrink-0 flex-col gap-1 border-r border-line/60 p-4 md:flex">
+            <a href="/" class="mb-5 flex items-center gap-2 px-2 text-lg font-extrabold tracking-tight">
+                <span class="inline-block size-3 rounded-full bg-accent"></span> Spotify Client
+            </a>
+            <a href="/search" class="@Nav("/search")" data-nav="/search">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                Search
+            </a>
+            <a href="/playlists" class="@Nav("/playlists")" data-nav="/playlists">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h7"/><circle cx="18" cy="17" r="3"/><path d="M21 17V6"/></svg>
+                Playlists
+            </a>
+            <a href="/queue" class="@Nav("/queue")" data-nav="/queue">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                Queue
+            </a>
+            <a href="/stats" class="@Nav("/stats")" data-nav="/stats">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+                Stats
+            </a>
+            <a href="/security" class="@Nav("/security")" data-nav="/security">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/></svg>
+                Security
+            </a>
+            <p class="mt-auto px-2 text-xs text-zinc-500">ASP.NET Core MVC · EF Core · SQL Server</p>
+        </aside>
+
+        <div class="flex min-w-0 flex-1 flex-col">
+            <header class="flex items-center justify-between gap-3 border-b border-line/60 px-6 py-3">
+                <nav class="flex gap-1 md:hidden" aria-label="Sections">
+                    <a href="/search" class="@Nav("/search")" data-nav="/search">Search</a>
+                    <a href="/playlists" class="@Nav("/playlists")" data-nav="/playlists">Playlists</a>
+                    <a href="/stats" class="@Nav("/stats")" data-nav="/stats">Stats</a>
+                    <a href="/security" class="@Nav("/security")" data-nav="/security">Security</a>
+                </nav>
+                <div class="ml-auto flex items-center gap-3">
+                    <span id="pb-ready" class="pill" title="In-browser player status">○ Browser player loading</span>
+                    <span class="pill is-on" title="Signed in through the server; your Spotify refresh token never reaches the browser">🔒 Server session</span>
+                    <span class="text-sm text-zinc-400">@User.Identity?.Name</span>
+                    <form method="post" asp-controller="Account" asp-action="Logout" data-no-nav>
+                        <button class="text-sm text-zinc-400 hover:text-white">Log out</button>
+                    </form>
+                </div>
+            </header>
+
+            <main id="main" class="min-h-0 flex-1 overflow-y-auto px-6 py-6" data-title="@ViewData["Title"]">
+                @if (TempData["Flash"] is string flash)
+                {
+                    <div data-flash="@flash" hidden></div>
+                }
+                <div class="mx-auto max-w-5xl">
+                    @RenderBody()
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Player bar: markup from the server, filled in by wwwroot/js/player.js -->
+    <footer id="pb" class="relative grid grid-cols-1 items-center gap-3 border-t border-line/60 bg-panel px-6 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
+        <p id="pb-empty" class="col-span-full py-2 text-center text-sm text-zinc-400">
+            Loading the in-browser player… then pick a song to start.
+        </p>
+
+        <div id="pb-now" class="hidden min-w-0 items-center gap-3">
+            <button id="pb-art" type="button" class="shrink-0 cursor-zoom-in rounded-md" title="Show album art">
+                <img id="pb-art-img" src="data:," alt="" width="56" height="56" class="size-14 rounded-md bg-panel-2 object-cover transition hover:scale-105" />
+            </button>
+            <div class="min-w-0">
+                <div id="pb-title" class="track-name truncate font-semibold"></div>
+                <div id="pb-artist" class="truncate text-sm text-zinc-400"></div>
+            </div>
+        </div>
+
+        <div id="pb-controls" class="hidden flex-col items-center gap-1.5">
+            <div class="flex items-center gap-2">
+                <button id="pb-shuffle" class="icon-btn" type="button" title="Shuffle" aria-pressed="false">
+                    <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3l4 3.5-4 3.5V7.6h-1.6c-1.3 0-2.5.6-3.3 1.7l-4.3 5.9C7 16.8 5.3 17.6 3.6 17.6H2v-2.2h1.6c1 0 1.9-.5 2.5-1.3l4.3-5.9c1.2-1.6 3-2.6 5-2.6H17V3z"/><path d="M2 6.4h1.6c1.7 0 3.3.8 4.3 2.2l.8 1.1-1.4 1.9-1.2-1.7c-.6-.8-1.5-1.3-2.5-1.3H2V6.4zM17 14v2.4h-1.6c-1 0-1.9-.5-2.5-1.3l-1.2-1.7-1.4 1.9.8 1.1c1 1.4 2.6 2.2 4.3 2.2H17V21l4-3.5L17 14z"/></svg>
+                </button>
+                <button id="pb-back10" class="skip-btn" type="button" title="Back 10 seconds (←)">−10</button>
+                <button id="pb-prev" class="icon-btn" type="button" title="Previous (Shift+←)" aria-label="Previous">
+                    <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.2" height="14" rx="1"/><path d="M19 5.9v12.2a.9.9 0 0 1-1.4.75L9.2 12.75a.9.9 0 0 1 0-1.5l8.4-6.1a.9.9 0 0 1 1.4.75z"/></svg>
+                </button>
+                <button id="pb-play" class="inline-grid size-10 place-items-center rounded-full bg-zinc-100 text-black transition hover:scale-105" type="button" title="Play/Pause (Space)" aria-label="Play or pause">
+                    <svg class="icon-play size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>
+                    <svg class="icon-pause hidden size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                </button>
+                <button id="pb-next" class="icon-btn" type="button" title="Next (Shift+→)" aria-label="Next">
+                    <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="16.8" y="5" width="2.2" height="14" rx="1"/><path d="M5 5.9v12.2a.9.9 0 0 0 1.4.75l8.4-6.1a.9.9 0 0 0 0-1.5L6.4 5.15A.9.9 0 0 0 5 5.9z"/></svg>
+                </button>
+                <button id="pb-fwd30" class="skip-btn" type="button" title="Skip ahead 30 seconds">+30</button>
+                <button id="pb-repeat" class="icon-btn relative" type="button" title="Repeat off">
+                    <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 6h10.2V3.5L21 7l-3.8 3.5V8H7a2 2 0 0 0-2 2v2H3v-2a4 4 0 0 1 4-4zM17 18H6.8v2.5L3 17l3.8-3.5V16H17a2 2 0 0 0 2-2v-2h2v2a4 4 0 0 1-4 4z"/></svg>
+                    <span id="pb-repeat-one" class="absolute top-0.5 right-0.5 hidden text-[0.6rem] font-bold">1</span>
+                </button>
+            </div>
+            <div class="flex w-full items-center gap-2 text-xs text-zinc-400">
+                <span id="pb-time" class="w-10 text-right tabular-nums">0:00</span>
+                <input id="pb-seek" type="range" class="slider" min="0" max="1000" step="1000" value="0" aria-label="Song position" />
+                <span id="pb-duration" class="w-10 tabular-nums">0:00</span>
+            </div>
+        </div>
+
+        <div id="pb-right" class="hidden min-w-0 items-center justify-end gap-3">
+            <div class="relative min-w-0">
+                <button id="pb-devices-btn" type="button" class="flex max-w-44 items-center gap-1.5 text-sm text-zinc-400 hover:text-white" title="Choose where to play">
+                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 14.5v-9zM5 6v8h14V6H5zM8 18h8v2H8z"/></svg>
+                    <span id="pb-device-name" class="truncate"></span>
+                </button>
+                <div id="pb-devices-menu" class="menu menu-up hidden" role="menu"></div>
+            </div>
+            <label class="flex w-28 items-center gap-2 text-zinc-400" title="Volume">
+                <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1zM15 8.5a4.5 4.5 0 0 1 0 7l-1.2-1.6a2.5 2.5 0 0 0 0-3.8L15 8.5z"/></svg>
+                <input id="pb-volume" type="range" class="slider" min="0" max="100" value="70" aria-label="Volume" />
+            </label>
+        </div>
+    </footer>
+</div>
+
+<!-- Full-size album art (click the cover in the player bar) -->
+<div id="art-overlay" class="fixed inset-0 z-50 hidden cursor-zoom-out flex-col items-center justify-center gap-5 bg-black/85 p-8 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Album art">
+    <img id="art-overlay-img" src="data:," alt="" class="aspect-square w-[min(640px,80vw,70vh)] rounded-xl object-cover shadow-2xl" />
+    <div class="text-center">
+        <div id="art-overlay-title" class="text-2xl font-bold"></div>
+        <div id="art-overlay-sub" class="text-zinc-400"></div>
+    </div>
+</div>
+
+<div id="toasts" class="pointer-events-none fixed top-4 right-4 z-50 flex w-80 flex-col gap-2" aria-live="polite"></div>
+</body>
+</html>

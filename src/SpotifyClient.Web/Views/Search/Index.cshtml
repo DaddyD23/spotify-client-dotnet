@@ -1,0 +1,35 @@
+@model SearchViewModel
+<form method="get" asp-action="Index" class="mb-6" role="search">
+    <input id="search-input" name="q" type="search" value="@Model.Query" maxlength="200" autocomplete="off"
+           placeholder="Search songs or artists  ( / )" aria-label="Search"
+           class="w-full rounded-full border border-line bg-panel px-5 py-3 text-base outline-none placeholder:text-zinc-500 focus:border-accent" />
+</form>
+
+@if (Model.Query is null)
+{
+    <div class="card text-center text-zinc-400">
+        <p>Search Spotify, then click any song to play it right here in the browser.</p>
+        <p class="mt-1 text-sm">Every search runs on the server through the Spotify Web API.</p>
+    </div>
+}
+else if (Model.Results is null || Model.Results.Tracks.Count == 0)
+{
+    <p class="text-zinc-400">No results for “@Model.Query”.</p>
+}
+else
+{
+    <p class="mb-2 text-sm text-zinc-500">
+        Results @(Model.Offset + 1)–@(Model.Offset + Model.Results.Tracks.Count)@(Model.Total is int total ? $" of {total:N0}" : "")
+    </p>
+    <partial name="_TrackList" model="Model.Results" />
+    <div class="mt-4 flex gap-3">
+        @if (Model.Offset > 0)
+        {
+            <a class="btn" asp-action="Index" asp-route-q="@Model.Query" asp-route-offset="@Math.Max(0, Model.Offset - SpotifyApiClient.SearchPageSize)">← Previous</a>
+        }
+        @if (Model.HasMore)
+        {
+            <a class="btn" asp-action="Index" asp-route-q="@Model.Query" asp-route-offset="@(Model.Offset + SpotifyApiClient.SearchPageSize)">More results →</a>
+        }
+    </div>
+}

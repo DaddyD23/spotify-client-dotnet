@@ -1,0 +1,25 @@
+@model LoginViewModel
+@{
+    Layout = "_BareLayout";
+    ViewData["Title"] = "Log in";
+}
+<span class="inline-block size-4 rounded-full bg-accent"></span>
+<h1 class="text-4xl font-extrabold tracking-tight">Spotify Client</h1>
+<p class="text-zinc-400">A security-first Spotify player built with ASP.NET Core MVC.</p>
+
+@if (Model.Error is not null)
+{
+    <p class="max-w-md text-danger" role="alert">@Model.Error</p>
+}
+else if (Model.SignedOut)
+{
+    <p class="text-zinc-400" role="status">You've been signed out.</p>
+}
+
+<a href="@Url.Action("Start", "Account", new { returnUrl = Model.ReturnUrl })" class="btn btn-primary mt-3 px-8 py-3 text-base">
+    Log in with Spotify
+</a>
+
+<p class="max-w-md text-xs text-zinc-500">
+    Login runs on the server. Your Spotify refresh token is encrypted in the database and never reaches the browser.
+</p>

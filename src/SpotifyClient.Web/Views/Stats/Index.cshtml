@@ -1,0 +1,147 @@
+@model StatsViewModel
+@{
+    // Bar sizes are computed here and drawn as SVG attributes or applied by app.js
+    // (data-width), because the Content Security Policy blocks inline style="".
+    var maxHour = Math.Max(1, Model.PlaysByHour.Max());
+    var maxDay = Math.Max(1L, Model.Last30Days.Max(d => d.ListenedMs));
+    var maxTrackPlays = Math.Max(1, Model.TopTracks.Select(t => t.Plays).DefaultIfEmpty(0).Max());
+    var maxArtistMs = Math.Max(1L, Model.TopArtists.Select(a => a.ListenedMs).DefaultIfEmpty(0).Max());
+    string HourLabel(int h) => h == 0 ? "12a" : h < 12 ? $"{h}a" : h == 12 ? "12p" : $"{h - 12}p";
+    // Chart labels are plain HTML below each chart: Razor reserves the SVG "text" tag name.
+}
+
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-2xl font-bold">Your listening</h1>
+        <p class="text-sm text-zinc-400">Built from songs played through this app, aggregated in SQL Server with EF Core + LINQ.</p>
+    </div>
+    <nav class="flex gap-1 rounded-full bg-panel p-1" aria-label="Time range">
+        @foreach (var r in Model.Ranges)
+        {
+            <a asp-action="Index" asp-route-range="@r.Key"
+               class="rounded-full px-3 py-1.5 text-sm @(r.Key == Model.Range.Key ? "bg-panel-2 text-white" : "text-zinc-400 hover:text-white")">@r.Label</a>
+        }
+    </nav>
+</div>
+
+@if (Model.Plays == 0)
+{
+    <div class="card text-center text-zinc-400">
+        <p>No plays recorded @(Model.Range.Days is null ? "yet" : "in this range").</p>
+        <p class="mt-1 text-sm">Songs count once you've listened for at least 5 seconds. Play something and come back.</p>
+    </div>
+    return;
+}
+
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div class="card"><div class="text-3xl font-extrabold text-accent">@StatsViewModel.FormatDuration(Model.ListenedMs)</div><div class="text-sm text-zinc-400">listened</div></div>
+    <div class="card"><div class="text-3xl font-extrabold">@Model.Plays.ToString("N0")</div><div class="text-sm text-zinc-400">plays · @Model.UniqueTracks.ToString("N0") different songs</div></div>
+    <div class="card"><div class="text-3xl font-extrabold">@Model.SkipRatePercent%</div><div class="text-sm text-zinc-400">skipped before 30 seconds</div></div>
+    <div class="card"><div class="text-3xl font-extrabold">@Model.StreakDays</div><div class="text-sm text-zinc-400">day listening streak</div></div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <section class="card">
+        <h2 class="mb-3 font-semibold">Top songs</h2>
+        <ol class="flex flex-col gap-2">
+            @foreach (var (row, i) in Model.TopTracks.Select((r, i) => (r, i)))
+            {
+                <li class="flex items-center gap-3" data-track-id="@row.TrackId">
+                    <span class="w-5 text-right text-sm text-zinc-500 tabular-nums">@(i + 1)</span>
+                    @if (row.Track is not null)
+                    {
+                        <button type="button" data-play="@row.Track.Uri" class="shrink-0" title="Play @row.Track.Name">
+                            <img src="@(row.Track.ImageUrl(64) ?? "data:,")" alt="" class="size-9 rounded object-cover" />
+                        </button>
+                    }
+                    <div class="min-w-0 flex-1">
+                        <div class="track-name truncate text-sm font-medium">@(row.Track?.Name ?? "Unknown song")</div>
+                        <div class="mt-1 h-1.5 rounded-full bg-panel-2">
+                            <div class="h-1.5 rounded-full bg-accent" data-width="@(100 * row.Plays / maxTrackPlays)"></div>
+                        </div>
+                    </div>
+                    <span class="w-14 text-right text-sm text-zinc-400 tabular-nums">@row.Plays plays</span>
+                </li>
+            }
+        </ol>
+    </section>
+
+    <section class="card">
+        <h2 class="mb-3 font-semibold">Top artists</h2>
+        @if (Model.TopArtists.Count == 0)
+        {
+            <p class="text-sm text-zinc-400">Not enough data yet.</p>
+        }
+        <ol class="flex flex-col gap-3">
+            @foreach (var a in Model.TopArtists)
+            {
+                <li class="flex items-center gap-3">
+                    <img src="@(a.Artist?.ImageUrl(64) ?? "data:,")" alt="" class="size-10 rounded-full bg-panel-2 object-cover" />
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate text-sm font-medium">@(a.Artist?.Name ?? "Unknown artist")</div>
+                        <div class="mt-1 h-1.5 rounded-full bg-panel-2">
+                            <div class="h-1.5 rounded-full bg-accent" data-width="@(100 * a.ListenedMs / maxArtistMs)"></div>
+                        </div>
+                    </div>
+                    <span class="w-20 text-right text-sm text-zinc-400">@StatsViewModel.FormatDuration(a.ListenedMs)</span>
+                </li>
+            }
+        </ol>
+    </section>
+
+    <section class="card">
+        <h2 class="mb-3 font-semibold">When you listen</h2>
+        <svg viewBox="0 0 240 78" class="w-full" role="img" aria-label="Plays by hour of day">
+            @for (var h = 0; h < 24; h++)
+            {
+                var height = Model.PlaysByHour[h] == 0 ? 0 : Math.Max(2, 72 * Model.PlaysByHour[h] / maxHour);
+                <g>
+                    <rect x="@(h * 10 + 1)" y="@(76 - height)" width="8" height="@height" rx="1.5" class="fill-accent">
+                        <title>@HourLabel(h): @Model.PlaysByHour[h] plays</title>
+                    </rect>
+                </g>
+            }
+        </svg>
+        <div class="mt-1 grid grid-cols-4 text-xs text-zinc-500" aria-hidden="true">
+            <span>12a</span><span>6a</span><span>12p</span><span>6p</span>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="mb-3 font-semibold">Last 30 days</h2>
+        <svg viewBox="0 0 300 78" class="w-full" role="img" aria-label="Minutes listened per day, last 30 days">
+            @for (var d = 0; d < Model.Last30Days.Count; d++)
+            {
+                var day = Model.Last30Days[d];
+                var height = day.ListenedMs == 0 ? 0 : (int)Math.Max(2, 72 * day.ListenedMs / maxDay);
+                <g>
+                    <rect x="@(d * 10 + 1)" y="@(76 - height)" width="8" height="@height" rx="1.5" class="fill-accent">
+                        <title>@day.Day.ToString("MMM d"): @StatsViewModel.FormatDuration(day.ListenedMs)</title>
+                    </rect>
+                </g>
+            }
+        </svg>
+        <div class="mt-1 flex justify-between text-xs text-zinc-500" aria-hidden="true">
+            <span>@Model.Last30Days[0].Day.ToString("MMM d")</span>
+            <span>@Model.Last30Days[15].Day.ToString("MMM d")</span>
+            <span>Today</span>
+        </div>
+    </section>
+</div>
+
+@if (Model.MostSkipped.Count > 0)
+{
+    <section class="card mt-4">
+        <h2 class="mb-1 font-semibold">Most skipped</h2>
+        <p class="mb-3 text-sm text-zinc-400">Songs you often move on from in the first 30 seconds. Good candidates for a skip-intro or a playlist clean-up.</p>
+        <ul class="flex flex-col gap-2">
+            @foreach (var row in Model.MostSkipped)
+            {
+                <li class="flex items-center justify-between gap-3 text-sm">
+                    <span class="truncate">@(row.Track?.Name ?? "Unknown song") <span class="text-zinc-500">· @(row.Track?.ArtistNames)</span></span>
+                    <span class="shrink-0 text-warn">@row.Skips of @row.Plays skipped</span>
+                </li>
+            }
+        </ul>
+    </section>
+}

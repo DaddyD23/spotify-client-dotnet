@@ -1,0 +1,45 @@
+@model PlaylistsViewModel
+<div class="mb-6 flex items-end justify-between gap-4">
+    <h1 class="text-2xl font-bold">Your playlists</h1>
+</div>
+
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <details class="card group col-span-2 sm:col-span-1">
+        <summary class="flex cursor-pointer list-none flex-col gap-2">
+            <span class="grid aspect-square place-items-center rounded-lg bg-panel-2 text-5xl text-accent">＋</span>
+            <span class="font-semibold">New playlist</span>
+            <span class="text-sm text-zinc-400">Create one, then fill it from Search</span>
+        </summary>
+        <form method="post" asp-action="Create" class="mt-4 flex flex-col gap-2">
+            <input name="name" class="input" placeholder="Name" maxlength="100" required />
+            <input name="description" class="input" placeholder="Description (optional)" maxlength="300" />
+            <label class="flex items-center gap-2 text-sm text-zinc-400">
+                <input type="checkbox" name="isPublic" value="true" class="accent-accent" /> Public
+            </label>
+            <button class="btn btn-primary">Create</button>
+        </form>
+    </details>
+
+    @foreach (var p in Model.Playlists)
+    {
+        <a asp-action="Details" asp-route-id="@p.Id" class="card flex flex-col gap-2 transition hover:bg-panel-2">
+            @if (p.ImageUrl() is string img)
+            {
+                <img src="@img" alt="" loading="lazy" class="aspect-square w-full rounded-lg object-cover" />
+            }
+            else
+            {
+                <span class="grid aspect-square place-items-center rounded-lg bg-panel-2 text-4xl text-zinc-500">♪</span>
+            }
+            <span class="truncate font-semibold">@p.Name</span>
+            <span class="truncate text-sm text-zinc-400">
+                @p.TrackCount songs · @(p.Owner.DisplayName ?? "Unknown")@(p.CanEdit(Model.SpotifyUserId) ? "" : " · read-only")
+            </span>
+        </a>
+    }
+</div>
+
+@if (Model.Playlists.Count == 0)
+{
+    <p class="mt-6 text-zinc-400">No playlists yet. Create your first one above.</p>
+}

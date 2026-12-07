@@ -1,0 +1,79 @@
+/* Tailwind CSS v4 input. Compiled to wwwroot/css/app.css by "npm run css" (also runs on dotnet build). */
+@import "tailwindcss";
+
+@source "../Views";
+@source "../wwwroot/js";
+
+@theme {
+  --color-ink: #0b0d10;
+  --color-panel: #14171c;
+  --color-panel-2: #1c2027;
+  --color-line: #2a2f38;
+  --color-accent: #1ed760;
+  --color-warn: #ffb84d;
+  --color-danger: #ff6b6b;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer components {
+  .nav-link {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-panel-2 hover:text-white;
+  }
+  .nav-link.is-active { @apply bg-panel-2 text-white; }
+  .nav-link.is-active svg { @apply text-accent; }
+
+  .card { @apply rounded-xl bg-panel p-5; }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-panel-2 px-4 py-2 text-sm font-semibold transition hover:border-zinc-300 disabled:cursor-default disabled:opacity-50;
+  }
+  .btn-primary { @apply border-transparent bg-accent text-black hover:border-transparent hover:brightness-110; }
+  .btn-danger { @apply border-red-900 text-danger hover:border-danger hover:bg-red-950; }
+
+  .input {
+    @apply w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm outline-none placeholder:text-zinc-500 focus:border-accent;
+  }
+
+  .pill { @apply inline-flex items-center gap-1 rounded-full bg-panel-2 px-2.5 py-1 text-xs text-zinc-400; }
+  .pill.is-on { @apply text-accent; }
+
+  .menu {
+    @apply absolute right-0 z-30 mt-1 max-h-80 w-64 overflow-y-auto rounded-xl border border-line bg-panel-2 p-1.5 shadow-2xl shadow-black/60;
+  }
+  .menu.menu-up { @apply bottom-full mt-0 mb-2; }
+  .menu-heading { @apply px-2.5 pt-2 pb-1 text-[0.7rem] font-semibold tracking-wide text-zinc-500 uppercase; }
+  .menu-item {
+    @apply block w-full truncate rounded-md px-2.5 py-2 text-left text-sm hover:bg-line;
+  }
+
+  .icon-btn {
+    @apply inline-grid size-9 place-items-center rounded-full text-zinc-400 transition hover:text-white;
+  }
+  .icon-btn.is-on { @apply text-accent; }
+  .skip-btn {
+    @apply rounded-full border border-line px-2 py-0.5 text-xs font-bold text-zinc-300 hover:border-zinc-300;
+  }
+
+  /* Currently playing song in any list */
+  .is-playing .track-name { @apply text-accent; }
+
+  /* Seek and volume sliders. --pct is set from JavaScript (CSSOM, so the CSP allows it). */
+  .slider {
+    @apply h-1 w-full cursor-pointer appearance-none rounded-full;
+    background: linear-gradient(to right, var(--color-zinc-100) var(--pct, 0%), var(--color-line) var(--pct, 0%));
+  }
+  .slider:hover {
+    background: linear-gradient(to right, var(--color-accent) var(--pct, 0%), var(--color-line) var(--pct, 0%));
+  }
+  .slider::-webkit-slider-thumb { @apply size-3 appearance-none rounded-full bg-zinc-100 opacity-0 transition; }
+  .slider:hover::-webkit-slider-thumb, .slider:focus-visible::-webkit-slider-thumb { @apply opacity-100; }
+  .slider::-moz-range-thumb { @apply size-3 rounded-full border-0 bg-zinc-100; }
+  .slider::-moz-range-track { background: transparent; }
+}
+
+/* Spotify's player adds a hidden iframe; keep it out of the layout. */
+iframe[src*="sdk.scdn.co"] { position: absolute; width: 0; height: 0; border: 0; visibility: hidden; }

@@ -1,0 +1,21 @@
+@model QueueViewModel
+<h1 class="mb-4 text-2xl font-bold">Now playing</h1>
+@if (Model.Current is null)
+{
+    <p class="text-zinc-400">Nothing playing.</p>
+}
+else
+{
+    <partial name="_TrackList" model="Model.Current" />
+}
+
+<h2 class="mt-8 mb-4 text-xl font-bold">Next up</h2>
+@if (Model.Next.Tracks.Count == 0)
+{
+    <p class="text-zinc-400">The queue is empty. Use ⋯ → Add to queue on any song.</p>
+}
+else
+{
+    <partial name="_TrackList" model="Model.Next" />
+}
+<p class="mt-4 text-sm text-zinc-500">Spotify also lists upcoming songs from the playlist or album that's playing.</p>
