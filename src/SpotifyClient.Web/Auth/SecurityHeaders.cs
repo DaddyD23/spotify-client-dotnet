@@ -35,7 +35,10 @@ public static class SecurityHeaders
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
             if (!context.Request.Path.StartsWithSegments("/css") && !context.Request.Path.StartsWithSegments("/js"))
             {
-                headers.CacheControl = "no-store"; // pages and API responses hold personal data
+                // Pages and API responses hold personal data: never cache them. Same values
+                // the antiforgery system requires, so it doesn't override them (and warn).
+                headers.CacheControl = "no-cache, no-store";
+                headers.Pragma = "no-cache";
             }
             await next();
         });

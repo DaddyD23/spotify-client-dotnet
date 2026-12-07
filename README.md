@@ -100,6 +100,27 @@ dotnet run
 Open http://127.0.0.1:5080. The database is created by the migration on first run.
 While styling, `npm run css:watch` rebuilds Tailwind on save (`dotnet build` also runs it).
 
+## Tests
+
+`tests/SpotifyClient.Web.Tests` (xUnit) covers the security-critical and data logic:
+
+| Area | What's checked |
+|---|---|
+| Input validation | Track, playlist, device and context IDs; path tricks and malformed values rejected |
+| Sessions and privacy | Cookies stored only as SHA-256 hashes; IPs masked for display; browser descriptions |
+| Stats (integration) | Totals, top songs, skip rate, date ranges and time-zone grouping, computed by SQL Server |
+| Data isolation | One user's stats never include another user's plays |
+| Mix service | Favourites picked, skipped songs left out, exclusions respected |
+| Play reports | Bad IDs rejected, short taps ignored, values clamped, "an hour per hour" cap enforced |
+
+Integration tests run against a real SQL Server (a throwaway `SpotifyClient_Tests_*` database
+that is created and deleted automatically), so they prove the LINQ queries translate to SQL.
+Run everything from the repo root:
+
+```
+dotnet test
+```
+
 ## Before going to production
 
 Serve over HTTPS (cookies then become `Secure` automatically and HSTS turns on),
