@@ -63,7 +63,7 @@
     });
     document.title = (root.dataset.title ? root.dataset.title + ' · ' : '') + 'Spotify Client';
     document.querySelectorAll('[data-nav]').forEach((a) => {
-      const path = location.pathname === '/' ? '/search' : location.pathname;
+      const path = (location.pathname === '/' ? '/search' : location.pathname).toLowerCase();
       a.classList.toggle('is-active', path.startsWith(a.dataset.nav));
     });
     window.dispatchEvent(new CustomEvent('sc:page', { detail: root }));
@@ -108,7 +108,7 @@
     if (!a || a.target || a.hasAttribute('download') || a.closest('[data-no-nav]')) return false;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return false;
     const url = new URL(a.href, location.href);
-    return url.origin === location.origin && !url.pathname.startsWith('/account') && !url.hash;
+    return url.origin === location.origin && !url.pathname.toLowerCase().startsWith('/account') && !url.hash;
   }
 
   document.addEventListener('click', (event) => {

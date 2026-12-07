@@ -10,9 +10,13 @@ using SpotifyClient.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Don't advertise the server software ("Server: Kestrel") to scanners.
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
+
 // ---- Configuration ----
 builder.Services.Configure<SpotifyOptions>(builder.Configuration.GetSection("Spotify"));
-builder.Services.Configure<RouteOptions>(o => o.LowercaseUrls = true);
+// Note: no LowercaseUrls. It lowercases route values too, which breaks Spotify
+// IDs in URLs (they're case-sensitive: /playlists/details/{id}).
 builder.Services.AddSingleton(TimeProvider.System);
 
 // ---- Data (EF Core + SQL Server Express) ----
@@ -108,6 +112,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/home/error");
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
 // Spotify only accepts http:// redirect URIs on 127.0.0.1, not "localhost".

@@ -22,7 +22,7 @@ public sealed class SpotifyApiException(int status, string message, string? reas
 /// traffic for pages goes through here, so tokens, retries and errors are
 /// handled in one place on the server.
 /// </summary>
-public sealed class SpotifyApiClient(HttpClient http, SpotifyTokenService tokens)
+public sealed class SpotifyApiClient(HttpClient http, SpotifyTokenService tokens, ILogger<SpotifyApiClient> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -57,7 +57,14 @@ public sealed class SpotifyApiClient(HttpClient http, SpotifyTokenService tokens
                 await Task.Delay(wait, ct);
                 continue;
             }
-            if (!response.IsSuccessStatusCode) throw await ToExceptionAsync(response, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await ToExceptionAsync(response, ct);
+                // Log which call failed (path only: no query string, no token) so errors can be diagnosed.
+                logger.LogWarning("Spotify {Method} {Path} failed: {Status} {Reason} {Message}",
+                    method, path.Split('?')[0], error.Status, error.Reason ?? "-", error.Message);
+                throw error;
+            }
 
             // Player commands often answer 204, or 200 with a non-JSON body.
             var mediaType = response.Content.Headers.ContentType?.MediaType ?? "";

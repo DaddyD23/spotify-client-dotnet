@@ -95,7 +95,8 @@ public static class TestData
         var auth = new SpotifyAuthClient(new HttpClient(), Options.Create(new SpotifyOptions()));
         var tokens = new SpotifyTokenService(tokenCache, auth, sessions, audit, db, new HttpContextAccessor());
         var spotify = new SpotifyApiClient(
-            new HttpClient(new NotFoundHandler()) { BaseAddress = new Uri("https://api.spotify.com/v1/") }, tokens);
+            new HttpClient(new NotFoundHandler()) { BaseAddress = new Uri("https://api.spotify.com/v1/") }, tokens,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<SpotifyApiClient>.Instance);
         return new StatsService(db, spotify, new MemoryCache(new MemoryCacheOptions()), time);
     }
 

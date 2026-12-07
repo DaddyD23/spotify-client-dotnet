@@ -13,6 +13,7 @@ namespace SpotifyClient.Web.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/player")]
+[RequestSizeLimit(64 * 1024)] // commands are tiny; refuse big bodies before they're read
 public sealed class PlayerApiController(SpotifyApiClient spotify, SpotifyTokenService tokens, MixService mix) : ControllerBase
 {
     private UserSession Session => HttpContext.CurrentSession();
@@ -170,6 +171,7 @@ public sealed class PlayerApiController(SpotifyApiClient spotify, SpotifyTokenSe
 /// <summary>Records plays for the Stats page.</summary>
 [ApiController]
 [Route("api/plays")]
+[RequestSizeLimit(4 * 1024)]
 public sealed class PlaysApiController(AppDbContext db, TimeProvider time) : ControllerBase
 {
     public sealed record PlayReport(string TrackId, string? ArtistId, int DurationMs, int ListenedMs);
